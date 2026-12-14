@@ -1,7 +1,7 @@
 {
   "name": "axion",
   "productName": "Axion",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Axion: a cross-platform terminal with tabs, split panes, an SSH connection manager, snippets and a command palette.",
   "main": "src/main/main.js",
   "license": "MIT",
