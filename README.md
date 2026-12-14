@@ -43,7 +43,7 @@ Each platform's installer has to be built on that platform, because the terminal
 npm run dist
 ```
 
-`.github/workflows/build.yml` builds all three on GitHub Actions when you push a `v*` tag or run it by hand. The builds are unsigned; add code-signing certificates before distributing widely.
+`.github/workflows/build.yml` builds all three on GitHub Actions when you push a `v*` tag or run it by hand, and attaches them to a draft release. The builds are unsigned; add code-signing certificates before distributing widely.
 
 ## Tests
 

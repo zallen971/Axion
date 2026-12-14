@@ -51,7 +51,8 @@
         "AppImage",
         "deb"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "maintainer": "Axion maintainers <zallen971@users.noreply.github.com>"
     },
     "npmRebuild": false,
     "publish": null,
