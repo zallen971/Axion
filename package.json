@@ -1,24 +1,27 @@
 {
   "name": "axion",
   "productName": "Axion",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Axion: a cross-platform terminal with tabs, split panes, an SSH connection manager, snippets and a command palette.",
   "main": "src/main/main.js",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node test/cli.js && node test/ssh.js && node test/smoke.js",
+    "test": "node test/cli.js && node test/ssh.js && node test/shells.js && node test/sshd.js && node test/smoke.js && node test/ssh-ui.js",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux"
   },
   "dependencies": {
+    "@lydell/node-pty": "^1.1.0",
     "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-search": "^0.15.0",
     "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/addon-webgl": "^0.18.0",
     "@xterm/xterm": "^5.5.0",
-    "ssh2": "^1.16.0",
-    "@lydell/node-pty": "^1.1.0"
+    "electron-updater": "^6.8.11",
+    "ssh2": "^1.16.0"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -31,7 +34,8 @@
       "package.json"
     ],
     "asarUnpack": [
-      "node_modules/@lydell/**"
+      "node_modules/@lydell/**",
+      "src/shell/**"
     ],
     "mac": {
       "category": "public.app-category.developer-tools",
@@ -84,7 +88,11 @@
       }
     },
     "npmRebuild": false,
-    "publish": null,
+    "publish": {
+      "provider": "github",
+      "owner": "zallen971",
+      "repo": "Axion"
+    },
     "directories": {
       "buildResources": "build"
     },

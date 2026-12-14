@@ -29,7 +29,7 @@ function fileCommand(file) {
  * Returns { cwd, command, ssh }; all null means "open a normal tab".
  */
 function parseArgs(argv, invokedCwd) {
-  const req = { cwd: null, command: null, ssh: null };
+  const req = { cwd: null, command: null, ssh: null, implicit: false };
   const base = invokedCwd || os.homedir();
   let dir = null;
   for (let i = 0; i < argv.length; i++) {
@@ -56,7 +56,10 @@ function parseArgs(argv, invokedCwd) {
     if (isDir(resolved)) req.cwd = resolved;
   }
   // File managers often set the folder as the launcher's working directory instead of passing a flag.
-  if (!req.cwd && !req.ssh && process.platform !== 'win32' && invokedCwd && invokedCwd !== '/' && isDir(invokedCwd)) req.cwd = invokedCwd;
+  if (!req.cwd && !req.ssh && process.platform !== 'win32' && invokedCwd && invokedCwd !== '/' && isDir(invokedCwd)) {
+    req.cwd = invokedCwd;
+    if (!req.command) req.implicit = true; // nothing was asked for: restoring the last session may replace this
+  }
   return req;
 }
 

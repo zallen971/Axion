@@ -1,0 +1,3 @@
+ZDOTDIR=$AXION_USER_ZDOTDIR
+[[ -f $ZDOTDIR/.zprofile ]] && . $ZDOTDIR/.zprofile
+ZDOTDIR=$AXION_ZDOTDIR
