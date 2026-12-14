@@ -5,6 +5,9 @@ const os = require('os');
 const path = require('path');
 const { parseArgs, parseSshUrl, isPlain } = require('../src/main/cli');
 const { makeDefaultLinux, addExplorerMenuWindows } = require('../src/main/integrate');
+const { parseSshConfig } = require('../src/main/sshconfig');
+const { parseForwards } = require('../src/main/sessions');
+const { Sync } = require('../src/main/sync');
 
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axion-cli-')));
 const sub = path.join(tmp, 'project');
@@ -37,6 +40,45 @@ assert.strictEqual(parseSshUrl('ssh://-oProxyCommand=x'), null);
 assert.strictEqual(parseSshUrl('https://example.com'), null);
 assert.deepStrictEqual(parseArgs(['ssh://deploy@example.com'], tmp), { cwd: null, command: null, implicit: false, ssh: { host: 'example.com', port: 22, username: 'deploy' } });
 if (unix) { assert.strictEqual(parseArgs([], tmp).implicit, true); assert.strictEqual(parseArgs(['-d', sub], tmp).implicit, false); }
+
+// SSH config import
+const imported = parseSshConfig(`
+# comment
+Host bastion
+  HostName bastion.example.com
+  User ops
+Host web-* !web-old
+  User nobody
+Host web1 db1
+  HostName 10.0.0.%h
+  Port 2200
+  IdentityFile ~/.ssh/id_work
+  ProxyJump ops@bastion:22
+  LocalForward 8080 localhost:80
+Host *
+  User fallback
+`);
+assert.deepStrictEqual(imported.map((h) => h.name), ['bastion', 'web1', 'db1'], 'wildcard patterns are skipped');
+assert.deepStrictEqual([imported[0].host, imported[0].username, imported[0].port], ['bastion.example.com', 'ops', 22]);
+assert.deepStrictEqual([imported[1].host, imported[1].port, imported[1].auth, imported[1].jumpAlias, imported[1].forwards], ['10.0.0.web1', 2200, 'key', 'bastion', 'L 8080 localhost:80']);
+assert.strictEqual(imported[1].keyPath, path.join(os.homedir(), '.ssh/id_work'));
+assert.deepStrictEqual(parseForwards('L 8080 localhost:80\nnonsense\nr 9000 10.0.0.1:3000'), [
+  { kind: 'L', port: 8080, destHost: 'localhost', destPort: 80 }, { kind: 'R', port: 9000, destHost: '10.0.0.1', destPort: 3000 }]);
+
+// Settings sync between two machines through a shared folder
+{
+  const shared = path.join(tmp, 'shared');
+  const machine = (data) => ({ data, get(k) { return this.data[k]; }, set(k, v) { this.data[k] = v; } });
+  const a = machine({ hosts: [{ id: 'h1', name: 'one' }], snippets: [], profiles: [], secrets: { h1: { password: 'x' } }, knownHosts: { k: 'v' }, settings: { theme: 'light', syncDir: shared, defaultShell: '/bin/zsh' } });
+  const b = machine({ hosts: [], snippets: [], profiles: [], settings: { theme: 'dark', syncDir: shared, defaultShell: '/bin/bash' } });
+  new Sync(a, () => {}).push();
+  const file = JSON.parse(fs.readFileSync(path.join(shared, 'axion-sync.json'), 'utf8'));
+  assert.ok(!JSON.stringify(file).includes('password') && !file.data.knownHosts && !file.data.settings.syncDir, 'secrets and machine settings stay local');
+  const syncB = new Sync(b, () => {});
+  assert.strictEqual(syncB.pull(), true);
+  assert.deepStrictEqual([b.data.hosts[0].name, b.data.settings.theme, b.data.settings.defaultShell], ['one', 'light', '/bin/bash']);
+  assert.strictEqual(syncB.pull(), false, 'nothing new the second time');
+}
 
 (async () => {
   const home = path.join(tmp, 'home');

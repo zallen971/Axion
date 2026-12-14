@@ -20,13 +20,19 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; else tag="v$(node -p "require('./package.json').version")"; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           # Installers go on a draft release: nothing is public until you publish it.
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Axion $tag" --notes "Unsigned installers built by the Build installers workflow."
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Axion $tag" --notes "Installers built by the Build installers workflow."
   build:
     needs: release
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - os: windows-latest
+            args: --win
+          - os: macos-latest
+            args: --mac --x64 --arm64
+          - os: ubuntu-latest
+            args: --linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +40,29 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx electron-builder --publish never
+      - name: Add the Intel build of the terminal backend (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: npm install --no-save --force "@lydell/node-pty-darwin-x64@$(node -p "require('@lydell/node-pty/package.json').optionalDependencies['@lydell/node-pty-darwin-x64']")"
+      - name: Build
+        shell: bash
+        # Signing is optional: each certificate is used only when its repository secret exists (see README).
+        env:
+          MAC_CERT: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          WIN_CERT: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          WIN_CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          APPLE_ID_SECRET: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD_SECRET: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_SECRET: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ "$RUNNER_OS" == macOS && -n "$MAC_CERT" ]]; then export CSC_LINK="$MAC_CERT" CSC_KEY_PASSWORD="$MAC_CERT_PASSWORD"; fi
+          if [[ "$RUNNER_OS" == Windows && -n "$WIN_CERT" ]]; then export WIN_CSC_LINK="$WIN_CERT" WIN_CSC_KEY_PASSWORD="$WIN_CERT_PASSWORD"; fi
+          if [[ "$RUNNER_OS" == macOS && -n "$APPLE_ID_SECRET" ]]; then export APPLE_ID="$APPLE_ID_SECRET" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_PASSWORD_SECRET" APPLE_TEAM_ID="$APPLE_TEAM_SECRET"; fi
+          npx electron-builder ${{ matrix.args }} --publish never
       - name: Attach installers to the release
         shell: bash
         run: |
           shopt -s nullglob
-          files=(dist/*.exe dist/*.dmg dist/*.zip dist/*.AppImage dist/*.deb)
+          files=(dist/*.exe dist/*.dmg dist/*.zip dist/*.AppImage dist/*.deb dist/*.blockmap dist/latest*.yml)
           gh release upload "${{ needs.release.outputs.tag }}" "${files[@]}" --clobber

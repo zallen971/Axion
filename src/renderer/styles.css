@@ -114,7 +114,7 @@ kbd { font: 11px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; pad
 .settings .empty { padding: 0 0 10px; }
 .btn.wide { width: 100%; margin-bottom: 8px; text-align: left; }
 .btn:disabled { opacity: .45; cursor: default; }
-.file-path { padding: 0 8px 6px; font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.file-path { padding: 0 8px 6px; font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-tools { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
 .shortcut-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
 .shortcut { display: flex; align-items: center; gap: 6px; min-height: 30px; }
