@@ -109,7 +109,8 @@
       "afterRemove": "build/linux/after-remove.sh"
     },
     "nsis": {
-      "include": "build/installer.nsh"
+      "include": "build/installer.nsh",
+      "artifactName": "Axion-Setup-${version}.${ext}"
     }
   }
 }
