@@ -83,6 +83,7 @@
     }
     try {
       const res = await api.createSession({ ...spec, ...secrets, cols: pane.term.cols, rows: pane.term.rows });
+      delete spec.launchId;
       pane.sessionId = res.id;
       panesBySession.set(res.id, pane);
       setPaneTitle(pane, res.title);
@@ -434,6 +435,19 @@
     renderPanel();
   }
 
+  // A launch request from the command line, an opened file or folder, or an ssh:// link.
+  function openLaunch(req) {
+    if (req.ssh) {
+      const saved = state.hosts.find((h) => h.host === req.ssh.host && h.username === req.ssh.username && (Number(h.port) || 22) === req.ssh.port)
+        || state.hosts.find((h) => h.host === req.ssh.host && (Number(h.port) || 22) === req.ssh.port);
+      return connectHost(saved || { ...req.ssh, name: `${req.ssh.username}@${req.ssh.host}`, auth: 'password' });
+    }
+    const spec = defaultSpec();
+    if (req.cwd) spec.cwd = req.cwd;
+    if (req.hasCommand) spec.launchId = req.id;
+    newTab(spec);
+  }
+
   function connectHost(host) { newTab({ type: 'ssh', host: { ...host } }); }
 
   function runSnippet(snippet) {
@@ -484,6 +498,17 @@
         state.shells.map((s) => el('option', { value: s.path, text: s.name, selected: s.path === current })));
       body.style.padding = '4px 14px 12px';
       body.append(field('Theme', theme), field('Font size', size), field('Default shell', shell));
+      const integration = [];
+      if (api.platform === 'linux') integration.push(['Make Axion the default terminal', 'default-terminal']);
+      if (api.platform === 'win32') integration.push(['Add "Open in Axion" to folder menus', 'explorer-menu']);
+      integration.push(['Open ssh:// links with Axion', 'ssh-links']);
+      body.append(el('div', { class: 'group-label', text: 'System', style: 'padding-left:0' }));
+      for (const [label, action] of integration) {
+        body.append(el('button', { class: 'btn', style: 'margin-bottom:8px;text-align:left', text: label, 'data-integrate': action, onclick: async () => {
+          const lines = await api.integrate(action);
+          formDialog({ title: label, message: lines.join('\n\n'), submit: 'OK' });
+        } }));
+      }
       panelEl.replaceChildren(head('Settings'), body);
     }
   }
@@ -636,6 +661,10 @@
     state.settings = { ...state.settings, ...saved.settings };
     state.shells = shells;
     applySettings();
-    newTab();
+    api.onLaunch(openLaunch);
+    return api.drainLaunches();
+  }).then((launches) => {
+    if (launches.length) launches.forEach(openLaunch);
+    else newTab();
   });
 })();

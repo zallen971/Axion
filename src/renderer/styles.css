@@ -50,7 +50,7 @@ kbd { font: 11px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; pad
 .row .act { width: 28px; height: 28px; flex: none; border: 0; border-radius: 6px; background: transparent; color: var(--muted); opacity: 0; }
 .row:hover .act, .row:focus-within .act { opacity: 1; }
 .row .act:hover { color: var(--text-strong); background: var(--raised); }
-.empty { padding: 12px 8px; color: var(--muted); line-height: 1.5; }
+.empty { padding: 12px 8px; color: var(--muted); line-height: 1.5; white-space: pre-line; user-select: text; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 7px; background: transparent; color: var(--text); }
 .btn:hover { background: var(--hover); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }

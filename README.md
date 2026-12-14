@@ -35,6 +35,25 @@ npm start
 
 Plain Ctrl shortcuts are left alone so they reach the shell.
 
+## Command line and default terminal
+
+Axion runs as a single window. Launching it again opens a new tab in the window that is already running.
+
+```bash
+axion --working-directory ~/projects/api
+```
+
+```bash
+axion -e htop
+```
+
+It also accepts a folder, a script file or an `ssh://user@host` link as an argument.
+
+- **Linux:** the `.deb` registers Axion as an `x-terminal-emulator` choice without changing your current default. Settings > System > "Make Axion the default terminal" sets it for GNOME, Cinnamon, KDE and apps that use `xdg-terminal-exec`. To switch `x-terminal-emulator` itself, run `sudo update-alternatives --set x-terminal-emulator /usr/bin/axion`.
+- **macOS:** there is no system-wide default terminal. Axion can open folders dropped on its Dock icon, shell scripts (`.command`, `.sh`, `.tool`: choose Axion under Get Info > Open with) and `ssh://` links.
+- **Windows:** Settings > System > "Add \"Open in Axion\" to folder menus" adds a right-click entry for folders. Axion cannot yet be chosen as Windows' "Default terminal application".
+- **All systems:** Settings > System > "Open ssh:// links with Axion".
+
 ## Build installers
 
 Each platform's installer has to be built on that platform, because the terminal backend is a native module.
@@ -48,14 +67,10 @@ npm run dist
 ## Tests
 
 ```bash
-node test/ssh.js
-```
-
-```bash
 npm test
 ```
 
-`npm test` drives the real app with Playwright (`npm i -D playwright` if you don't have it). On Linux without a display, run it under `xvfb-run -a`.
+This runs the command-line and SSH tests, then drives the real app with Playwright (`npm i -D playwright` if you don't have it). On Linux without a display, run it under `xvfb-run -a`.
 
 ## Where data lives
 

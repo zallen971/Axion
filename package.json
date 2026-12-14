@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node test/smoke.js",
+    "test": "node test/cli.js && node test/ssh.js && node test/smoke.js",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
@@ -38,7 +38,32 @@
       "target": [
         "dmg",
         "zip"
-      ]
+      ],
+      "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Shell script",
+            "CFBundleTypeRole": "Shell",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": [
+              "command",
+              "tool",
+              "sh"
+            ],
+            "LSItemContentTypes": [
+              "public.unix-executable"
+            ]
+          },
+          {
+            "CFBundleTypeName": "Folder",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.folder"
+            ]
+          }
+        ]
+      }
     },
     "win": {
       "target": [
@@ -52,12 +77,31 @@
         "deb"
       ],
       "icon": "build/icon.png",
-      "maintainer": "Axion maintainers <zallen971@users.noreply.github.com>"
+      "maintainer": "Axion maintainers <zallen971@users.noreply.github.com>",
+      "desktop": {
+        "X-TerminalArgExec": "-e",
+        "X-TerminalArgDir": "--working-directory"
+      }
     },
     "npmRebuild": false,
     "publish": null,
     "directories": {
       "buildResources": "build"
+    },
+    "protocols": [
+      {
+        "name": "SSH connection",
+        "schemes": [
+          "ssh"
+        ]
+      }
+    ],
+    "deb": {
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh"
+    },
+    "nsis": {
+      "include": "build/installer.nsh"
     }
   }
 }

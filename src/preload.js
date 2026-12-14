@@ -13,5 +13,8 @@ contextBridge.exposeInMainWorld('api', {
   onExit: (fn) => ipcRenderer.on('session:exit', (_e, id, info) => fn(id, info)),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   writeClipboard: (text) => ipcRenderer.send('clipboard:write', text),
+  drainLaunches: () => ipcRenderer.invoke('launch:drain'),
+  onLaunch: (fn) => ipcRenderer.on('launch:open', (_e, req) => fn(req)),
+  integrate: (action) => ipcRenderer.invoke('integrate:run', action),
   pickKeyFile: () => ipcRenderer.invoke('dialog:pickKey'),
 });

@@ -11,12 +11,12 @@ const { _electron: electron } = require('playwright');
   const out = path.join(__dirname, 'out');
   fs.mkdirSync(out, { recursive: true });
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'aio-test-'));
-  const app = await electron.launch({
-    // AIO_APP_PATH points at a packaged binary; otherwise the source tree runs under Electron.
-    executablePath: process.env.AIO_APP_PATH || require('electron'),
-    args: [...(process.env.AIO_APP_PATH ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...process.env, AIO_USER_DATA: userData },
-  });
+  // AIO_APP_PATH points at a packaged binary; otherwise the source tree runs under Electron.
+  const executablePath = process.env.AIO_APP_PATH || require('electron');
+  const baseArgs = [...(process.env.AIO_APP_PATH ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])];
+  const env = { ...process.env, AIO_USER_DATA: userData };
+  const startDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aio-start-')));
+  const app = await electron.launch({ executablePath, args: [...baseArgs, '--working-directory', startDir], env });
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -29,6 +29,13 @@ const { _electron: electron } = require('playwright');
   await page.keyboard.type(process.platform === 'win32' ? 'echo marker-$(40+2)' : 'echo marker-$((40+2))');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('.pane .xterm-rows').textContent.includes('marker-42'), null, { timeout: 10000 });
+
+  // The first tab starts in the folder given on the command line.
+  if (process.platform !== 'win32') {
+    await page.keyboard.type('pwd');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((d) => document.querySelector('.pane .xterm-rows').textContent.includes(d), path.basename(startDir));
+  }
 
   await page.keyboard.press(`${mod}+KeyD`);
   await page.waitForFunction(() => document.querySelectorAll('.pane').length === 2);
@@ -82,6 +89,17 @@ const { _electron: electron } = require('playwright');
   await page.keyboard.type('exit');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelectorAll('.tab-view:not([hidden]) .pane').length === 2, null, { timeout: 10000 });
+
+  // A second launch hands its command to the running window as a new tab, then exits.
+  if (process.platform !== 'win32') {
+    const before = await page.evaluate(() => document.querySelectorAll('.tab').length);
+    const second = require('child_process').spawn(executablePath, [...baseArgs, '-e', 'sh', '-c', 'echo from-second-launch; sleep 20'], { env, cwd: startDir, stdio: 'ignore' });
+    const exited = new Promise((resolve) => second.on('exit', resolve));
+    await page.waitForFunction((n) => document.querySelectorAll('.tab').length === n + 1, before, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('.tab-view:not([hidden]) .xterm-rows').textContent.includes('from-second-launch'));
+    await exited;
+    await shot('5-second-launch.png');
+  }
 
   const saved = JSON.parse(fs.readFileSync(path.join(userData, 'data.json'), 'utf8'));
   assert.strictEqual(saved.snippets.length, 1);

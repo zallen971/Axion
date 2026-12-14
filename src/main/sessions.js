@@ -57,13 +57,20 @@ class SessionManager {
     this.nextId = 1;
   }
 
-  createLocal({ shellPath, args, cols, rows, cwd }) {
+  createLocal({ shellPath, args, cols, rows, cwd, command }) {
     const pty = require('@lydell/node-pty');
-    const shells = listShells();
-    const chosen = shells.find((s) => s.path === shellPath) || shells[0];
+    let file; let argv; let title;
+    if (command && command.length) {
+      [file, ...argv] = command;
+      title = path.basename(file);
+    } else {
+      const shells = listShells();
+      const chosen = shells.find((s) => s.path === shellPath) || shells[0];
+      file = chosen.path; argv = args || chosen.args; title = chosen.name;
+    }
     const id = this.nextId++;
     const env = { ...process.env, TERM_PROGRAM: 'axion', COLORTERM: 'truecolor' };
-    const proc = pty.spawn(chosen.path, args || chosen.args, {
+    const proc = pty.spawn(file, argv, {
       name: 'xterm-256color', cols: cols || 80, rows: rows || 24,
       cwd: cwd && fs.existsSync(cwd) ? cwd : os.homedir(), env,
     });
@@ -74,7 +81,7 @@ class SessionManager {
       resize: (c, r) => { try { proc.resize(c, r); } catch (_) {} },
       kill: () => { try { proc.kill(); } catch (_) {} },
     });
-    return { id, title: chosen.name };
+    return { id, title };
   }
 
   createSsh({ host, password, passphrase, cols, rows }) {
