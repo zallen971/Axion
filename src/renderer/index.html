@@ -12,6 +12,7 @@
   <header id="topbar">
     <div id="tabs" role="tablist"></div>
     <button id="new-tab" class="icon-btn" aria-label="New tab" title="New tab">+</button>
+    <button id="new-tab-menu" class="icon-btn narrow" aria-label="New tab from a profile or shell" title="New tab from a profile or shell">▾</button>
     <div class="spacer"></div>
     <button id="open-palette" class="ghost-btn">Command palette <kbd id="palette-kbd">Ctrl K</kbd></button>
   </header>
@@ -19,18 +20,21 @@
     <nav id="rail" aria-label="Panels">
       <button class="rail-btn" data-panel="hosts" aria-label="SSH hosts" title="SSH hosts"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></button>
       <button class="rail-btn" data-panel="snippets" aria-label="Snippets" title="Snippets"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-5 6 5 6"/><path d="M16 6l5 6-5 6"/></svg></button>
+      <button class="rail-btn" data-panel="files" aria-label="Remote files" title="Remote files"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
       <div class="spacer"></div>
       <button class="rail-btn" data-panel="settings" aria-label="Settings" title="Settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
     </nav>
     <aside id="panel" hidden></aside>
     <main id="workspace"></main>
   </div>
-  <footer id="status"><span id="status-title"></span><div class="spacer"></div><span id="status-panes"></span><span id="status-size"></span></footer>
+  <footer id="status"><span id="status-title"></span><span id="status-note" role="status"></span><div class="spacer"></div><span id="status-panes"></span><span id="status-size"></span></footer>
 </div>
 <div id="overlay" hidden></div>
 <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
 <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
 <script src="../../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+<script src="../../node_modules/@xterm/addon-search/lib/addon-search.js"></script>
+<script src="../../node_modules/@xterm/addon-webgl/lib/addon-webgl.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

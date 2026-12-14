@@ -5,8 +5,12 @@ const path = require('path');
 const DEFAULTS = {
   hosts: [],
   snippets: [],
+  profiles: [],
   knownHosts: {},
-  settings: { theme: 'dark', fontSize: 13, defaultShell: '' },
+  secrets: {},
+  layout: null,
+  syncedAt: 0,
+  settings: { theme: 'dark', fontSize: 13, fontFamily: '', defaultShell: '', gpu: true, restore: true, shellIntegration: true, keybindings: {}, syncDir: '' },
 };
 
 class Store {

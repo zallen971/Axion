@@ -21,7 +21,7 @@ kbd { font: 11px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; pad
 #app { height: 100%; display: flex; flex-direction: column; }
 #topbar { display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 #tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.tab { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); white-space: nowrap; max-width: 220px; }
+.tab { cursor: pointer; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); white-space: nowrap; max-width: 220px; }
 .tab .label { overflow: hidden; text-overflow: ellipsis; }
 .tab .dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); flex: none; }
 .tab.active { background: var(--raised); color: var(--text-strong); }
@@ -79,7 +79,8 @@ kbd { font: 11px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; pad
 .pane-head button { width: 20px; height: 20px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); line-height: 1; opacity: 0; }
 .pane:hover .pane-head button, .pane-head button:focus-visible { opacity: 1; }
 .pane-head button:hover { background: var(--hover); color: var(--text-strong); }
-.term-host { flex: 1 1 0; min-height: 0; margin: 4px 6px 6px 14px; overflow: hidden; }
+.term-host { flex: 1 1 0; min-height: 0; margin: 4px 4px 6px 4px; overflow: hidden; }
+.term-host .xterm { padding-left: 10px; }
 .xterm .xterm-viewport { background-color: transparent !important; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
 #status { display: flex; gap: 16px; padding: 4px 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); min-height: 24px; }
@@ -97,3 +98,26 @@ kbd { font: 11px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; pad
 .pal-item.selected { background: var(--hover); color: var(--text-strong); }
 .pal-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-item .hint { font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.icon-btn.narrow { width: 18px; font-size: 11px; margin-left: -4px; }
+.tab .badge { font-size: 9px; font-weight: 700; letter-spacing: .05em; padding: 1px 4px; border-radius: 4px; background: var(--accent); color: var(--accent-text); }
+.pane.broadcast { border-top-color: var(--accent); border-top-style: dashed; }
+.search-bar { display: flex; align-items: center; gap: 4px; margin: 2px 10px 2px 14px; padding: 4px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); }
+.search-bar input { flex: 1; min-width: 0; height: 24px; padding: 0 6px; border: 0; outline: 0; background: transparent; color: var(--text-strong); user-select: text; }
+.search-bar input.missing { color: var(--danger); }
+.search-bar button { width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.search-bar button:hover { background: var(--hover); color: var(--text-strong); }
+.cmd-mark { width: 3px !important; margin-left: -8px; border-radius: 2px; background: var(--border-strong); }
+.cmd-mark.failed { background: var(--danger); }
+.settings { padding: 4px 14px 4px; display: flex; flex-direction: column; }
+.settings .group-label { padding-left: 0; }
+.settings .empty { padding: 0 0 10px; }
+.btn.wide { width: 100%; margin-bottom: 8px; text-align: left; }
+.btn:disabled { opacity: .45; cursor: default; }
+.file-path { padding: 0 8px 6px; font: 11px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.file-tools { display: flex; gap: 6px; padding: 0 8px 8px; flex-wrap: wrap; }
+.shortcut-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.shortcut { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.shortcut span { flex: 1; }
+.shortcut .key { min-width: 110px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+#status-note { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

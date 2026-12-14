@@ -1,9 +1,11 @@
-const { app, BrowserWindow, ipcMain, Menu, dialog, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, dialog, shell, clipboard, safeStorage } = require('electron');
 const path = require('path');
 const { Store } = require('./store');
 const { SessionManager, listShells } = require('./sessions');
 const { parseArgs, parseSshUrl, fileCommand, isPlain } = require('./cli');
 const integrate = require('./integrate');
+const { readSshConfig } = require('./sshconfig');
+const { Sync, SYNCED_KEYS } = require('./sync');
 
 if (process.env.AIO_USER_DATA) app.setPath('userData', process.env.AIO_USER_DATA);
 
@@ -15,6 +17,31 @@ if (!app.requestSingleInstanceLock({ argv: ownArgs, cwd: process.cwd() })) app.e
 let win = null;
 let store = null;
 let sessions = null;
+let sync = null;
+
+// Saved passwords and passphrases, encrypted with the operating system's keychain.
+const secrets = {
+  available() {
+    try { return safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'); }
+    catch (_) { return false; }
+  },
+  get(hostId, kind) {
+    try { const v = ((store.get('secrets') || {})[hostId] || {})[kind]; return v ? safeStorage.decryptString(Buffer.from(v, 'base64')) : null; }
+    catch (_) { return null; }
+  },
+  set(hostId, kind, value) {
+    if (!this.available()) return;
+    const all = { ...(store.get('secrets') || {}) };
+    all[hostId] = { ...(all[hostId] || {}), [kind]: safeStorage.encryptString(value).toString('base64') };
+    store.set('secrets', all);
+  },
+  forget(hostId, kind) {
+    const all = { ...(store.get('secrets') || {}) };
+    if (!all[hostId]) return;
+    if (kind) { all[hostId] = { ...all[hostId] }; delete all[hostId][kind]; } else delete all[hostId];
+    store.set('secrets', all);
+  },
+};
 
 // Launch requests: "open a tab in this folder / running this command / to this SSH host".
 let nextLaunchId = 1;
@@ -25,7 +52,7 @@ const commands = new Map(); // launch id -> command; the window only ever sees t
 function launch(req) {
   const id = nextLaunchId++;
   if (req.command) commands.set(id, req.command);
-  const msg = { id, cwd: req.cwd, ssh: req.ssh, title: req.command ? path.basename(req.command[0]) : null, hasCommand: !!req.command };
+  const msg = { id, cwd: req.cwd, ssh: req.ssh, implicit: !!req.implicit, title: req.command ? path.basename(req.command[0]) : null, hasCommand: !!req.command };
   if (rendererReady && win && !win.isDestroyed()) {
     win.webContents.send('launch:open', msg);
     if (win.isMinimized()) win.restore();
@@ -100,20 +127,69 @@ function createWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.on('close', (e) => {
+    const busy = process.env.AIO_NO_CONFIRM ? 0 : sessions.busyCount();
+    if (!busy) return;
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'question', buttons: ['Cancel', 'Close anyway'], defaultId: 0, cancelId: 0,
+      message: `${busy} pane${busy === 1 ? ' is' : 's are'} still running something.`,
+      detail: 'Closing Axion will stop running programs and disconnect SSH sessions.',
+    });
+    if (choice === 0) e.preventDefault();
+  });
   win.on('closed', () => { win = null; rendererReady = false; });
 }
 
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
+  sync = new Sync(store, () => { if (win && !win.isDestroyed()) win.webContents.send('store:changed'); });
+  sync.start();
   sessions = new SessionManager({
     store,
+    secrets,
     confirmHostKey,
     send: (channel, ...args) => { if (win && !win.isDestroyed()) win.webContents.send(channel, ...args); },
   });
 
-  const EDITABLE = new Set(['hosts', 'snippets', 'settings']);
-  ipcMain.handle('store:load', () => ({ hosts: store.get('hosts'), snippets: store.get('snippets'), settings: store.get('settings') }));
-  ipcMain.handle('store:set', (_e, key, value) => { if (EDITABLE.has(key)) store.set(key, value); });
+  const EDITABLE = new Set(['hosts', 'snippets', 'profiles', 'settings', 'layout']);
+  ipcMain.handle('store:load', () => ({
+    hosts: store.get('hosts'), snippets: store.get('snippets'), profiles: store.get('profiles') || [], settings: store.get('settings'),
+    layout: store.get('layout'), canSaveSecrets: secrets.available(), home: app.getPath('home'),
+  }));
+  ipcMain.handle('store:set', (_e, key, value) => {
+    if (!EDITABLE.has(key)) return;
+    const oldDir = key === 'settings' ? sync.dir() : null;
+    store.set(key, value);
+    if (key === 'hosts') { // forget saved credentials of hosts that were deleted
+      const ids = new Set(value.map((h) => h.id));
+      for (const id of Object.keys(store.get('secrets') || {})) if (!ids.has(id)) secrets.forget(id);
+    }
+    if (key === 'settings' && sync.dir() !== oldDir) sync.start();
+    else if (SYNCED_KEYS.includes(key)) sync.push();
+  });
+  ipcMain.handle('session:info', (_e, id) => sessions.info(id));
+  ipcMain.handle('secret:has', (_e, hostId, kind) => !!secrets.get(hostId, kind));
+  ipcMain.handle('secret:forget', (_e, hostId) => secrets.forget(hostId));
+  ipcMain.handle('ssh:importConfig', () => readSshConfig());
+  ipcMain.handle('dialog:pickFolder', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose a folder', properties: ['openDirectory', 'createDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle('sftp:list', (_e, id, dir) => sessions.sftpList(id, dir));
+  ipcMain.handle('sftp:download', async (_e, id, remotePath) => {
+    const r = await dialog.showSaveDialog(win, { title: 'Save file', defaultPath: path.join(app.getPath('downloads'), path.posix.basename(remotePath)) });
+    if (r.canceled) return null;
+    await sessions.sftpDo(id, 'download', remotePath, r.filePath);
+    return r.filePath;
+  });
+  ipcMain.handle('sftp:upload', async (_e, id, remoteDir) => {
+    const r = await dialog.showOpenDialog(win, { title: 'Upload files', properties: ['openFile', 'multiSelections'] });
+    if (r.canceled) return 0;
+    for (const file of r.filePaths) await sessions.sftpDo(id, 'upload', file, path.posix.join(remoteDir, path.basename(file)));
+    return r.filePaths.length;
+  });
+  ipcMain.handle('sftp:mkdir', (_e, id, dir) => sessions.sftpDo(id, 'mkdir', dir));
+  ipcMain.handle('sftp:remove', (_e, id, target, isDir) => sessions.sftpDo(id, isDir ? 'rmdir' : 'remove', target));
   ipcMain.handle('shells:list', () => listShells());
   ipcMain.handle('session:create', (_e, opts) => {
     if (opts.type === 'ssh') return sessions.createSsh(opts);
@@ -149,6 +225,15 @@ app.whenReady().then(() => {
   if (!isPlain(first) || !queued.length) launch(first);
   buildMenu();
   if (!win) createWindow();
+
+  // Updates come from the project's GitHub releases; failures (offline, unsigned build) are ignored.
+  if (app.isPackaged && store.get('settings').autoUpdate !== false) {
+    try {
+      const { autoUpdater } = require('electron-updater');
+      autoUpdater.on('error', () => {});
+      autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+    } catch (_) { /* updater unavailable in this build */ }
+  }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 

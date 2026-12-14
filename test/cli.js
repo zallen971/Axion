@@ -35,7 +35,8 @@ assert.deepStrictEqual(parseSshUrl('ssh://deploy@example.com:2222'), { host: 'ex
 assert.strictEqual(parseSshUrl('ssh://example.com').port, 22);
 assert.strictEqual(parseSshUrl('ssh://-oProxyCommand=x'), null);
 assert.strictEqual(parseSshUrl('https://example.com'), null);
-assert.deepStrictEqual(parseArgs(['ssh://deploy@example.com'], tmp), { cwd: null, command: null, ssh: { host: 'example.com', port: 22, username: 'deploy' } });
+assert.deepStrictEqual(parseArgs(['ssh://deploy@example.com'], tmp), { cwd: null, command: null, implicit: false, ssh: { host: 'example.com', port: 22, username: 'deploy' } });
+if (unix) { assert.strictEqual(parseArgs([], tmp).implicit, true); assert.strictEqual(parseArgs(['-d', sub], tmp).implicit, false); }
 
 (async () => {
   const home = path.join(tmp, 'home');
