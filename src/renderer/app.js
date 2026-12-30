@@ -277,6 +277,14 @@
 
   function openPane(pane) {
     pane.term.open(pane.hostEl);
+    // Right-click: copy the selection if there is one, otherwise paste.
+    pane.hostEl.addEventListener('contextmenu', async (event) => {
+      event.preventDefault();
+      const sel = pane.term.getSelection();
+      if (sel) { api.writeClipboard(sel); pane.term.clearSelection(); return; }
+      const text = await api.readClipboard();
+      if (text) pane.term.paste(text);
+    });
     pane.opened = true;
     if (state.settings.gpu !== false) {
       try {

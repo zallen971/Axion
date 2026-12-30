@@ -69,6 +69,16 @@ const { _electron: electron } = require('playwright');
     await page.keyboard.press(`${mod}+KeyO`);
     await page.waitForFunction(() => document.querySelector('#status-note').textContent.includes('Copied'));
     assert.strictEqual(await app.evaluate(({ clipboard }) => clipboard.readText()), 'second-pane', 'copies the last command output');
+    // Right-click pastes when nothing is selected, and copies when something is.
+    await page.keyboard.type('echo rc-');
+    await page.click('.pane.active .xterm-screen', { button: 'right' });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.axionTest.text().includes('rc-second-pane'));
+    await app.evaluate(({ clipboard }) => clipboard.writeText('cleared'));
+    await page.dblclick('.pane.active .xterm-screen', { position: { x: 40, y: 8 } });
+    await page.click('.pane.active .xterm-screen', { button: 'right' });
+    await page.waitForTimeout(200);
+    assert.notStrictEqual(await app.evaluate(({ clipboard }) => clipboard.readText()), 'cleared', 'right-click copies the selection');
     // Broadcast: one line typed, both panes run it.
     await page.keyboard.press(`${mod}+KeyB`);
     await page.keyboard.type('echo both-$((20+3))');
